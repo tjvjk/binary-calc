@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary Calculator</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      color: #1a1a2e;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.10);
+      padding: 2rem 2.25rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1.75rem;
+      text-align: center;
+      letter-spacing: -0.02em;
+      color: #111827;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    input[type="text"],
+    select {
+      font-size: 1rem;
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid #d1d5db;
+      border-radius: 7px;
+      outline: none;
+      transition: border-color 0.15s;
+      background: #fff;
+      color: #111827;
+      width: 100%;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    input[type="text"]::placeholder {
+      color: #9ca3af;
+    }
+
+    input[type="text"]:disabled {
+      background: #f3f4f6;
+      color: #9ca3af;
+      cursor: not-allowed;
+      border-color: #e5e7eb;
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      padding-right: 2rem;
+    }
+
+    #calculateBtn {
+      width: 100%;
+      padding: 0.65rem;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    #calculateBtn:hover {
+      background: #4338ca;
+    }
+
+    #calculateBtn:active {
+      transform: scale(0.98);
+    }
+
+    #result {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 1rem 1.1rem;
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 8px;
+      line-height: 1.8;
+    }
+
+    #result .result-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #166534;
+      margin-bottom: 0.3rem;
+    }
+
+    .result-row {
+      font-size: 0.95rem;
+      color: #14532d;
+    }
+
+    .result-row span.label {
+      font-weight: 600;
+    }
+
+    .result-row span.value-binary {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+    }
+
+    #error {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 0.85rem 1.1rem;
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      border-radius: 8px;
+      color: #b91c1c;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .divider {
+      height: 1px;
+      background: #e5e7eb;
+      margin: 1.25rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Binary Calculator</h1>
+
+    <div class="field">
+      <label for="operandA">Operand A</label>
+      <input
+        type="text"
+        id="operandA"
+        placeholder="e.g. 1010"
+        maxlength="16"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="field">
+      <label for="operandB">Operand B</label>
+      <input
+        type="text"
+        id="operandB"
+        placeholder="e.g. 0101"
+        maxlength="16"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="field">
+      <label for="operation">Operation</label>
+      <select id="operation" autocomplete="off">
+        <optgroup label="Arithmetic">
+          <option value="add">Add (+)</option>
+          <option value="subtract">Subtract (&#x2212;)</option>
+          <option value="multiply">Multiply (&#x00D7;)</option>
+          <option value="divide">Divide (&#x00F7;)</option>
+        </optgroup>
+        <optgroup label="Bitwise">
+          <option value="and">AND (&amp;)</option>
+          <option value="or">OR (|)</option>
+          <option value="xor">XOR (^)</option>
+          <option value="not">NOT (~)</option>
+        </optgroup>
+        <optgroup label="Shift">
+          <option value="leftShift">Left Shift (&lt;&lt;)</option>
+          <option value="rightShift">Right Shift (&gt;&gt;)</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <button type="button" id="calculateBtn">Calculate</button>
+
+    <div id="result" role="status" aria-live="polite">
+      <div class="result-label">Result</div>
+      <div class="result-row">
+        <span class="label">Binary:&#x2002;</span><span class="value-binary" id="resultBinary"></span>
+      </div>
+      <div class="result-row">
+        <span class="label">Decimal: </span><span id="resultDecimal"></span>
+      </div>
+    </div>
+
+    <div id="error" role="alert"></div>
+  </div>
+
+  <script src="logic.js"></script>
+  <script>
+    // ─── Operation dispatch map ──────────────────────────────────────────────
+
+    const OPERATIONS = {
+      add:        (a, b) => add(a, b),
+      subtract:   (a, b) => subtract(a, b),
+      multiply:   (a, b) => multiply(a, b),
+      divide:     (a, b) => divide(a, b),
+      and:        (a, b) => bitwiseAnd(a, b),
+      or:         (a, b) => bitwiseOr(a, b),
+      xor:        (a, b) => bitwiseXor(a, b),
+      not:        (a, b) => bitwiseNot(a, b),
+      leftShift:  (a, b) => leftShift(a, b),
+      rightShift: (a, b) => rightShift(a, b),
+    };
+
+    // ─── DOM wiring ──────────────────────────────────────────────────────────
+
+    const operandAInput  = document.getElementById('operandA');
+    const operandBInput  = document.getElementById('operandB');
+    const operationSelect = document.getElementById('operation');
+    const calculateBtn   = document.getElementById('calculateBtn');
+    const resultDiv      = document.getElementById('result');
+    const errorDiv       = document.getElementById('error');
+    const resultBinary   = document.getElementById('resultBinary');
+    const resultDecimal  = document.getElementById('resultDecimal');
+
+    function showResult(res) {
+      resultBinary.textContent  = res.binary;
+      resultDecimal.textContent = res.decimal;
+      resultDiv.style.display   = 'block';
+      errorDiv.style.display    = 'none';
+    }
+
+    function showError(msg) {
+      errorDiv.textContent      = msg;
+      errorDiv.style.display    = 'block';
+      resultDiv.style.display   = 'none';
+    }
+
+    function hideOutputs() {
+      resultDiv.style.display = 'none';
+      errorDiv.style.display  = 'none';
+    }
+
+    function updateOperandBState() {
+      const isNot = operationSelect.value === 'not';
+      operandBInput.disabled = isNot;
+    }
+
+    function calculate() {
+      hideOutputs();
+
+      const op = operationSelect.value;
+      const a  = operandAInput.value;
+      const b  = operandBInput.value;
+
+      try {
+        const fn  = OPERATIONS[op];
+        const res = fn(a, b);
+        showResult(res);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    // Event listeners
+    operationSelect.addEventListener('change', updateOperandBState);
+
+    calculateBtn.addEventListener('click', calculate);
+
+    operandAInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') calculate();
+    });
+
+    operandBInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') calculate();
+    });
+
+    // Initialise state on page load
+    updateOperandBState();
+    hideOutputs();
+  </script>
+</body>
+</html>

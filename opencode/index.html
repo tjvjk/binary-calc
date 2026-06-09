@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Binary Calculator</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    /* minimal additions for PicoCSS v2 — no external CSS file */
+    .shift-group { display: none; }
+    .remainder-group { display: none; }
+    .status-ok { color: #388e3c; }
+    .status-err { color: #d32f2f; }
+    output, input[readonly] {
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- SECTION A: Binary Arithmetic Calculator                 -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section>
+      <h2>&#x1F9EE; Binary Calculator</h2>
+
+      <fieldset>
+        <label>
+          Operand A
+          <input type="text" id="operand-a" data-binary maxlength="16"
+                 placeholder="e.g. 1010" autocomplete="off">
+        </label>
+        <label>
+          Operand B
+          <input type="text" id="operand-b" data-binary maxlength="16"
+                 placeholder="e.g. 0011" autocomplete="off">
+        </label>
+
+        <label>
+          Operation
+          <select id="operation">
+            <option value="add">Add</option>
+            <option value="subtract">Subtract</option>
+            <option value="multiply">Multiply</option>
+            <option value="divide">Divide</option>
+            <option value="and">AND</option>
+            <option value="or">OR</option>
+            <option value="xor">XOR</option>
+            <option value="not">NOT</option>
+            <option value="shift-left">Left Shift</option>
+            <option value="shift-right">Right Shift</option>
+          </select>
+        </label>
+
+        <div id="shift-group" class="shift-group">
+          <label>
+            Shift By
+            <input type="number" id="shift-by" min="0" max="15" value="1"
+                   autocomplete="off">
+          </label>
+        </div>
+
+        <button type="button" id="calc-btn">= Calculate</button>
+      </fieldset>
+
+      <!-- Result display -->
+      <article>
+        <header>Result</header>
+        <label>
+          Binary:
+          <input type="text" id="result-binary" readonly tabindex="-1">
+        </label>
+        <label>
+          Decimal:
+          <input type="text" id="result-decimal" readonly tabindex="-1">
+        </label>
+        <label id="remainder-group" class="remainder-group">
+          Remainder:
+          <output id="result-remainder" tabindex="-1"></output>
+        </label>
+        <small id="status-msg"></small>
+      </article>
+    </section>
+
+    <hr>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- SECTION B: Binary ↔ Decimal Converter                   -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section>
+      <h2>&#x1F504; Binary ↔ Decimal Converter</h2>
+
+      <fieldset>
+        <div class="grid">
+          <label>
+            Binary:
+            <input type="text" id="conv-binary" data-binary maxlength="16"
+                   placeholder="e.g. 1111" autocomplete="off">
+          </label>
+          <label>
+            &rarr; Decimal:
+            <input type="text" id="conv-dec-out" readonly tabindex="-1">
+          </label>
+        </div>
+
+        <div class="grid">
+          <label>
+            Decimal:
+            <input type="number" id="conv-decimal" min="0" max="65535"
+                   placeholder="e.g. 15" autocomplete="off">
+          </label>
+          <label>
+            &rarr; Binary:
+            <input type="text" id="conv-bin-out" readonly tabindex="-1">
+          </label>
+        </div>
+
+        <button type="button" id="conv-btn">Convert</button>
+      </fieldset>
+
+      <small id="conv-status"></small>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- Load logic first, then wire DOM events                 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <script src="logic.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // ── DOM refs ──────────────────────────────────────────
+      var operandA      = document.getElementById('operand-a');
+      var operandB      = document.getElementById('operand-b');
+      var operation     = document.getElementById('operation');
+      var shiftGroup    = document.getElementById('shift-group');
+      var shiftBy       = document.getElementById('shift-by');
+      var calcBtn       = document.getElementById('calc-btn');
+      var resultBinary  = document.getElementById('result-binary');
+      var resultDecimal = document.getElementById('result-decimal');
+      var remainderGroup = document.getElementById('remainder-group');
+      var resultRemainder = document.getElementById('result-remainder');
+      var statusMsg     = document.getElementById('status-msg');
+
+      var convBinary    = document.getElementById('conv-binary');
+      var convDecOut    = document.getElementById('conv-dec-out');
+      var convDecimal   = document.getElementById('conv-decimal');
+      var convBinOut    = document.getElementById('conv-bin-out');
+      var convBtn       = document.getElementById('conv-btn');
+      var convStatus    = document.getElementById('conv-status');
+
+      // ── Live-input filtering on binary fields ─────────────
+      var binaryInputs = document.querySelectorAll('input[data-binary]');
+      for (var i = 0; i < binaryInputs.length; i++) {
+        binaryInputs[i].addEventListener('input', function () {
+          // Remove any character that is not 0 or 1
+          var filtered = this.value.replace(/[^01]/g, '');
+          // Enforce max 16 characters
+          if (filtered.length > 16) {
+            filtered = filtered.slice(0, 16);
+          }
+          this.value = filtered;
+        });
+      }
+
+      // ── Show / hide shift-by and disable B for NOT & shifts ─
+      function updateOperationUI() {
+        var op = operation.value;
+        var isShift = (op === 'shift-left' || op === 'shift-right');
+        var isNot = (op === 'not');
+        var skipB = isNot || isShift;
+
+        // Toggle shift-by input group
+        shiftGroup.style.display = isShift ? 'block' : 'none';
+
+        // Disable / enable Operand B for NOT and shift operations
+        operandB.disabled = skipB;
+        if (skipB) {
+          operandB.placeholder = isNot ? '(ignored for NOT)' : '(ignored for shift)';
+          operandB.style.opacity = '0.5';
+        } else {
+          operandB.placeholder = 'e.g. 0011';
+          operandB.style.opacity = '';
+        }
+
+        // Hide remainder group when switching away from divide
+        if (op !== 'divide') {
+          remainderGroup.style.display = 'none';
+          resultRemainder.value = '';
+        }
+      }
+
+      // Wire change event
+      operation.addEventListener('change', updateOperationUI);
+      // Set initial state
+      updateOperationUI();
+
+      // ── SECTION A: Calculate button handler ───────────────
+      calcBtn.addEventListener('click', function () {
+        var a = operandA.value.trim();
+        var b = operandB.value.trim();
+        var op = operation.value;
+        var shift = shiftBy.value;
+
+        var result = window.calculate(a, b, op, shift);
+
+        if (result.success) {
+          resultBinary.value = result.binary;
+          resultDecimal.value = String(result.decimal);
+
+          // Handle remainder (division only)
+          if (result.remainder !== undefined) {
+            resultRemainder.value = String(result.remainder);
+            remainderGroup.style.display = 'block';
+          } else {
+            resultRemainder.value = '';
+            remainderGroup.style.display = 'none';
+          }
+
+          statusMsg.textContent = 'OK';
+          statusMsg.className = 'status-ok';
+        } else {
+          resultBinary.value = '';
+          resultDecimal.value = '';
+          resultRemainder.value = '';
+          remainderGroup.style.display = 'none';
+
+          statusMsg.textContent = result.error;
+          statusMsg.className = 'status-err';
+        }
+      });
+
+      // ── SECTION B: Convert button handler ─────────────────
+      convBtn.addEventListener('click', function () {
+        var binInput = convBinary.value.trim();
+        var decInput = convDecimal.value.trim();
+        var hasError = false;
+
+        // Binary → Decimal
+        if (binInput !== '') {
+          var binResult = window.binaryToDecimal(binInput);
+          if (binResult.success) {
+            convDecOut.value = String(binResult.decimal);
+          } else {
+            convDecOut.value = '';
+            convStatus.textContent = binResult.error;
+            convStatus.className = 'status-err';
+            hasError = true;
+          }
+        } else {
+          convDecOut.value = '';
+        }
+
+        // Decimal → Binary
+        if (decInput !== '') {
+          var decResult = window.decimalToBinary(decInput);
+          if (decResult.success) {
+            convBinOut.value = decResult.binary;
+          } else {
+            convBinOut.value = '';
+            // Only overwrite status if binary→decimal didn't already set an error
+            if (!hasError) {
+              convStatus.textContent = decResult.error;
+              convStatus.className = 'status-err';
+              hasError = true;
+            }
+          }
+        } else {
+          convBinOut.value = '';
+        }
+
+        if (!hasError) {
+          convStatus.textContent = 'OK';
+          convStatus.className = 'status-ok';
+        }
+      });
+
+    })();
+  </script>
+
+</body>
+</html>
