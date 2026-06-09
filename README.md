@@ -2,6 +2,10 @@
 
 One task, two agentic coding tools. Both received the same assignment: build a browser-based binary arithmetic calculator from scratch. Below is a comparison of what each produced.
 
+[Claude Code result](https://htmlpreview.github.io/?https://github.com/tjvjk/binary-calc/blob/main/claude/index.html)
+
+[OpenCode result](https://htmlpreview.github.io/?https://github.com/tjvjk/binary-calc/blob/main/opencode/index.html)
+
 ---
 
 ## The Task
